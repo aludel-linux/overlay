@@ -1,0 +1,3 @@
+#!/bin/sh
+# Called by installkernel with the release and the file of the kernel.
+exec /usr/bin/limine-menu

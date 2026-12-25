@@ -1,0 +1,8 @@
+#!/bin/sh
+# Once a week, when the computer has nothing better to do. It installs and removes nothing.
+exec > /var/log/aludel-weekly.log 2>&1
+date
+# Fresh recipes in /var/db/repos, so that "alm -pu @world" speaks of today.
+[ ! -x /usr/bin/alm ] || nice -n 19 ionice -c 3 alm --sync
+# Tells the disk what is free (nothing on one that cannot use it).
+fstrim -av || true

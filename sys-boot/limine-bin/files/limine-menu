@@ -1,0 +1,70 @@
+#!/bin/bash
+# Limine reads no btrfs: this copies the newest kernels from /boot to the EFI partition, beside limine.conf, and writes the
+# entries for them. It runs by itself when a kernel is installed; by hand after a change of /etc/kernel/cmdline.
+#   limine-menu [install]     install: puts Limine itself there as well, in EFI/limine
+# In limine.conf only the marked piece is ours. The other systems of this EFI partition get an entry each.
+set -euo pipefail
+begin='# >>> limine-menu: written by it, changes here are lost' end='# <<< limine-menu' keep=2
+esp=
+for d in /efi /boot/efi /boot; do [[ $(findmnt -no FSTYPE -M "$d" 2> /dev/null | tail -1) == vfat ]] && { esp=$d; break; }; done
+[[ $esp ]] || { echo "limine-menu: the EFI partition is not mounted at /efi, /boot/efi or /boot" >&2; exit 1; }
+at=$esp/EFI/limine
+usual=$esp/EFI/BOOT # where the firmware looks when it knows nothing; ours only when it is this very file
+ours() { cmp -s "$at/limine.efi" "$usual/BOOTX64.EFI"; }
+copy() { # whole or not at all
+	cmp -s "$1" "$2" || { cp "$1" "$2.new" && sync -f "$2.new" && mv "$2.new" "$2"; } || { rm -f "$2.new"; return 1; }
+}
+if [[ ${1-} == install ]]; then
+	mkdir -p "$at"; both=; ! ours || both=1
+	copy /usr/share/limine/BOOTX64.EFI "$at/limine.efi"; [[ ! $both ]] || copy "$at/limine.efi" "$usual/BOOTX64.EFI"
+fi
+[[ -f $at/limine.efi ]] || exit 0 # another one starts this computer
+
+name=$(. /etc/os-release; echo "${PRETTY_NAME:-Linux}")
+read -r uuid subvol < <(awk '$1 !~ /^#/ && $2 == "/" { u = $1; sub(/^UUID=/, "", u); s = ""; if (match($4, /subvol=[^,]*/)) s = substr($4, RSTART + 7, RLENGTH - 7); print u, s; exit }' /etc/fstab) || true
+[[ ${uuid-} && $uuid != /* ]] || { echo "limine-menu: /etc/fstab does not name / by its UUID" >&2; exit 1; }
+subvol=${subvol#/}
+id=$(printf '%s' "$uuid$subvol" | sha256sum | cut -c1-8) # another system may use this Limine too
+args="root=UUID=$uuid${subvol:+ rootflags=subvol=$subvol} rw"
+[[ ! -s /etc/kernel/cmdline ]] || args+=" $(tr '\n' ' ' < /etc/kernel/cmdline)"
+
+mapfile -t releases < <(cd /boot && for k in vmlinuz-* kernel-*; do [[ -f $k && $k != *.old ]] && echo "${k#*-}"; done | sort -Vr | head -n "$keep")
+[[ ${releases[*]-} ]] || { echo "limine-menu: there is no kernel in /boot" >&2; exit 1; }
+mkdir -p "$at/$id"; entries=()
+for old in "$at/$id"/*; do # room first
+	[[ -e $old ]] || continue
+	f=${old##*/}; r=${f#*-}; r=${r%.img}
+	[[ " ${releases[*]} " == *" $r "* ]] || rm "$old"
+done
+for r in "${releases[@]}"; do
+	k=/boot/vmlinuz-$r; [[ -f $k ]] || k=/boot/kernel-$r
+	i=/boot/initramfs-$r.img; [[ -f $i ]] || i=/boot/initramfs-$r; [[ -f $i ]] || i=
+	if copy "$k" "$at/$id/vmlinuz-$r" && { [[ ! $i ]] || copy "$i" "$at/$id/initramfs-$r.img"; }; then entries+=("$r")
+	else rm -f "$at/$id"/*"-$r"{,.img}; echo "limine-menu: no room on the EFI partition for $r" >&2; fi
+done
+[[ ${entries[*]-} ]] || { echo "limine-menu: no kernel fits on the EFI partition" >&2; exit 1; }
+
+conf=$at/limine.conf; new=$conf.new
+{
+	if [[ -f $conf ]]; then awk -v b="$begin" -v e="$end" '$0 == b { skip = 1 } !skip { print } $0 == e { skip = 0 }' "$conf"
+	else printf 'timeout: 3\ninterface_branding: %s\n\n' "$name"; fi
+	echo "$begin"
+	first=1
+	for r in "${entries[@]}"; do
+		[[ $first ]] && printf '/%s\n' "$name" || printf '/%s, Linux %s\n' "$name" "$r"
+		first=
+		printf '    protocol: linux\n    path: boot():/EFI/limine/%s/vmlinuz-%s\n    cmdline: %s\n' "$id" "$r" "$args"
+		[[ ! -f $at/$id/initramfs-$r.img ]] || printf '    module_path: boot():/EFI/limine/%s/initramfs-%s.img\n' "$id" "$r"
+	done
+	for f in "$esp"/EFI/*/{shimx64,grubx64,systemd-bootx64,refind_x64,dybbuk}.efi "$esp"/EFI/Microsoft/Boot/bootmgfw.efi; do
+		[[ -f $f ]] || continue
+		p=${f#"$esp"}; d=${p#/EFI/}; d=${d%%/*}
+		[[ " ${seen-} " != *" $d "* ]] || continue
+		seen+=" $d"; [[ $d != Microsoft ]] || d=Windows
+		printf '/%s\n    protocol: efi\n    path: boot():%s\n' "$d" "$p"
+	done
+	echo "$end"
+} > "$new"
+sync -f "$new"; mv "$new" "$conf"
+! ours || copy "$conf" "$usual/limine.conf"
+echo "limine-menu: ${#entries[@]} kernels in the menu of Limine"

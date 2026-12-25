@@ -1,0 +1,17 @@
+#!/bin/sh
+# Runs the login screen for s6, which starts this again when it ends. When it ends at once, five times in a row, something is
+# broken, and starting it again and again would only keep the console away from whoever wants to repair it.
+count=/run/zoria-login.failed
+n=$(cat "$count" 2>/dev/null || echo 0)
+if [ "$n" -ge 5 ]; then
+	chvt 1
+	printf '\r\n * The login screen ended %s times at once, so it is left alone. Log in here to look for the reason;\r\n * to try again: rc-service zoria-login restart\r\n' "$n" > /dev/tty1
+	exec sleep infinity
+fi
+from=$(cut -d. -f1 /proc/uptime)
+/usr/bin/greetd --config /etc/greetd/zoria.toml &
+pid=$!
+trap 'kill "$pid"; wait "$pid"; exit 0' TERM INT
+wait "$pid"; r=$?
+[ $(($(cut -d. -f1 /proc/uptime) - from)) -lt 10 ] && echo $((n + 1)) > "$count" || rm -f "$count"
+exit "$r"

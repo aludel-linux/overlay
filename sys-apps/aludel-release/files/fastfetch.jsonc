@@ -1,0 +1,9 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": { "type": "file-raw", "source": "/usr/share/aludel/logo.txt", "padding": { "right": 3 } },
+  // Without a list nothing is shown beside the picture.
+  "modules": [
+    "title", "separator", "os", "host", "kernel", "uptime", "packages", "shell", "display", "de", "wm",
+    "terminal", "cpu", "gpu", "memory", "swap", "disk", "battery", "locale", "break", "colors"
+  ]
+}

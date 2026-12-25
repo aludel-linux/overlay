@@ -1,0 +1,19 @@
+#!/sbin/openrc-run
+# The login screen, watched by s6: when it ends, it is started again.
+supervisor=s6
+description="Login screen (greetd with the greeter of ZORIA)"
+command=/usr/libexec/zoria-login
+error_logger=auto
+timeout_down=5000
+timeout_kill=4000
+
+depend() {
+	need localmount dbus
+	use elogind seatd udev-settle
+	after bootmisc modules
+	provide display-manager
+}
+start_pre() {
+	rm -f /run/zoria-login.failed
+	checkpath -q -d -m 0755 -o greetd:greetd /var/lib/zoria-greeter
+}

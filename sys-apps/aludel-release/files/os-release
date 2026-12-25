@@ -1,0 +1,7 @@
+NAME="Aludel"
+ID=aludel
+ID_LIKE=gentoo
+PRETTY_NAME="Aludel Linux"
+BUILD_ID=rolling
+ANSI_COLOR="1;37"
+LOGO=aludel
