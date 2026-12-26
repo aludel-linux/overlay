@@ -25,6 +25,11 @@ pkg_postinst() {
 	# baselayout owns this link and points it to Gentoo's. In /etc it is a protected setting, so an update leaves it alone.
 	ln -sfn ../usr/share/aludel/os-release "${EROOT}"/etc/os-release || die
 	echo "Aludel Linux \\r (\\l)" > "${EROOT}"/etc/issue || die
+	# lsb-release and KDE's "About this System" have files of their own that say Gentoo.
+	printf 'DISTRIB_ID="Aludel"\nDISTRIB_DESCRIPTION="Aludel Linux"\n' > "${EROOT}"/etc/lsb-release || die
+	mkdir -p "${EROOT}"/etc/xdg || die
+	printf '[General]\nName=Aludel Linux\nLogoPath=/usr/share/icons/hicolor/128x128/apps/aludel.png\n' \
+		> "${EROOT}"/etc/xdg/kcm-about-distrorc || die
 }
 
 pkg_postrm() {
