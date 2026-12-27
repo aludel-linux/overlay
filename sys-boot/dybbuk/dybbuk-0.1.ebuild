@@ -5,12 +5,12 @@ inherit cmake flag-o-matic multiprocessing
 K=6.18.69 # its own small kernel, the one DYBBUK is tried with; the systems it starts have theirs
 DESCRIPTION="Boot menu for btrfs: finds systems and snapshots by itself and starts them with kexec"
 HOMEPAGE="https://github.com/aludel-linux/dybbuk"
-SRC_URI="${P}.tar.xz mirror+https://cdn.kernel.org/pub/linux/kernel/v${K%%.*}.x/linux-${K}.tar.xz"
+SRC_URI="mirror://aludel/dybbuk/releases/download/v${PV}/${P}.tar.xz mirror+https://cdn.kernel.org/pub/linux/kernel/v${K%%.*}.x/linux-${K}.tar.xz"
 
 LICENSE="GPL-2"
 SLOT="0"
 KEYWORDS="~amd64"
-RESTRICT="fetch test"
+RESTRICT="test"
 
 BDEPEND="
 	app-alternatives/bc

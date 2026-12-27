@@ -4,13 +4,13 @@ inherit cmake
 
 DESCRIPTION="Package manager for Gentoo's ebuilds, Exherbo's exheres and recipes of the AUR"
 HOMEPAGE="https://github.com/aludel-linux/alembique"
-SRC_URI="${P}.tar.xz"
+SRC_URI="mirror://aludel/alembique/releases/download/v${PV}/${P}.tar.xz"
 
 LICENSE="GPL-2"
 SLOT="0"
 KEYWORDS="amd64"
 IUSE="+portage-names test"
-RESTRICT="fetch !test? ( test )"
+RESTRICT="!test? ( test )"
 
 RDEPEND="
 	acct-group/portage

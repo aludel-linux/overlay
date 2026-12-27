@@ -14,7 +14,7 @@ A repository of ebuilds for [Aludel](https://github.com/aludel-linux/aludel) and
 | `sys-apps/other-coreutils`, `sys-apps/chimerautils`, `dev-libs/libxo` | coreutils of FreeBSD, in Rust, of busybox or toybox, for users; GNU's stay for root and for building |
 | `sys-libs/musl`, `sys-libs/gcompat`, `sys-libs/libnvcompat` | experimental: musl with mimalloc and for programs built for glibc, see [musl-patches](https://github.com/aludel-linux/musl-patches) |
 
-The sources of `alembique` and `dybbuk` have no release yet: the installer packs them from their repositories, and by hand it is
-`tar` of a clone, named `alembique-0.3.tar.xz`, in `DISTDIR`. Portage itself wants a checksum for each file and refuses those two.
+The sources of `alembique`, `dybbuk` and the patches for musl are the releases of their repositories; every file has its
+checksum here.
 
 GPL-2 (`LICENSE`), some of it from Gentoo's repository. What the recipes build keeps the licence of its authors.
